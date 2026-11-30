@@ -6,7 +6,15 @@ Relatórios de auditoria do Selo de Usabilidade e Acessibilidade gerados automat
 
 O GitReports é uma ferramenta que gera automaticamente relatórios de auditoria para o "Selo de Usabilidade e Acessibilidade" utilizando dados do sistema de rastreamento de issues do GitHub.
 
-## Versões Disponíveis
+## Estrutura do repositório
+
+```
+websites/v1/   relatório de sítios Web com ligação para as issues no GitHub
+websites/v2/   relatório de sítios Web com as issues integradas (atual)
+apps/          relatório de aplicações móveis (baseado em websites/v2)
+```
+
+## Versões Disponíveis (sítios Web)
 
 ### Versão 1 (v1)
 - **Funcionalidade**: Relatório com ligação externa para consulta das issues
@@ -44,11 +52,49 @@ window.APP_CONFIG = {
 
 ### Passos
 
-1. Abrir `v1/reporte.html` ou `v2/reporte.html` num browser conforme a versão pretendida
+1. Abrir `websites/v1/reporte.html`, `websites/v2/reporte.html` ou `apps/reporte.html` num browser conforme o tipo de relatório pretendido
 2. Seleccionar o repositório da lista
 3. Gerar o relatório pretendido:
    - **Relatório de Auditoria**: Exclui issues marcadas como "OK"
    - **Relatório para Declaração**: Inclui todas as issues (incluindo "OK")
+
+## Relatório para aplicações móveis (`apps/`)
+
+Tem os mesmos capítulos do relatório de sítios Web (v2), com estas diferenças:
+
+- **Uma única checklist**: [10 aspetos críticos de acessibilidade funcional para aplicações móveis](https://selo.usabilidade.gov.pt/requisitos/10aspetosaplicacoesmoveis/) (33 requisitos, de R 1.1 a R 10.1).
+- **Sem avaliação automática**: no esquema das aplicações móveis não se usam validadores automáticos.
+- **Resultado expresso em nível do Selo** ([requisitos para aplicações móveis](https://selo.usabilidade.gov.pt/requisitos/#t3-2)), calculado sobre os requisitos aplicáveis (os N/A são excluídos):
+  - **Bronze**: 50% ou mais da checklist, mas abaixo de 75%;
+  - **Prata**: 75% ou mais;
+  - **Ouro**: 100% e testes com utilizadores efetuados (issues `testes usabilidade` com estado OK);
+  - abaixo de 50%: não passa.
+- Se o README indicar o nível da candidatura (`Candidatura:` ou `seal:` com Bronze/Prata/Ouro), a Introdução indica se a aplicação passa nesse nível.
+
+### Etiquetas reconhecidas nas issues
+
+| Etiqueta | Uso |
+|---|---|
+| `chk10 apps` (também `chk 10 apps`, `chk apps`, `chk10`, `chk 10 web`) | checklist 10 aspetos das aplicações móveis |
+| `R X.X` (ex.: `R 5.1`) | requisito da checklist; uma issue só com `R X.X`, sem outra categoria, conta para a checklist |
+| `dec a11y` / `declaracao` | capítulo "Declaração de Acessibilidade" |
+| `testes usabilidade` / `testes de usabilidade` / `testes com utilizadores` | capítulo "Testes com utilizadores" |
+| `outras violações` | subcapítulo "Outras violações" |
+| `OK`, `NOK`, `N/A`, `melhoria` | estado (como nos sítios Web) |
+
+### Metadados opcionais do README do repositório da aplicação
+
+Além dos campos já usados nos sítios Web (`URL`, `Propriedade`, `Candidatura`, `Data de criação`…), o relatório das apps também lê:
+
+```
+- App Store: https://apps.apple.com/pt/app/...
+- Google Play: https://play.google.com/store/apps/details?id=...
+- Plataformas: iOS, Android
+```
+
+(ou, no formato YAML, `ios:`, `android:` e `platforms:`).
+
+Os ficheiros gerados chamam-se `relatorio_app_report_XXX.html` e `declaracao_acessibilidade_app_XXX.html`.
 
 ## Processamento de Conteúdo
 
