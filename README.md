@@ -44,7 +44,7 @@ window.APP_CONFIG = {
 
 ### Passos
 
-1. Abrir `v1/reporte.html` ou `v2/reporte.html` num browser conforme a versão pretendida
+1. Abrir `websites/v1/reporte.html` ou `websites/v2/reporte.html` num browser conforme a versão pretendida
 2. Seleccionar o repositório da lista
 3. Gerar o relatório pretendido:
    - **Relatório de Auditoria**: Exclui issues marcadas como "OK"
