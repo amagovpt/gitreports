@@ -54,6 +54,7 @@ window.APP_CONFIG = {
 
 1. Abrir `websites/v1/reporte.html`, `websites/v2/reporte.html` ou `apps/reporte.html` num browser conforme o tipo de relatório pretendido
 2. Seleccionar o repositório da lista
+   - A lista mostra apenas repositórios `report_xxx`. Os repositórios de aplicações móveis identificam-se com o topic `app` no GitHub: aparecem só em `apps/reporte.html`; os restantes (sem o topic `app`) aparecem só nos relatórios de sítios Web (`websites/v1` e `websites/v2`).
 3. Gerar o relatório pretendido:
    - **Relatório de Auditoria**: Exclui issues marcadas como "OK"
    - **Relatório para Declaração**: Inclui todas as issues (incluindo "OK")
