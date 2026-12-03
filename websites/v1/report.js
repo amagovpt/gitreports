@@ -56,10 +56,13 @@ async function fetchRepositories() {
     const repos = await response.json();
 
     // Filter repositories that start with "Report_" or "reports_" (case insensitive)
-    const reportRepos = repos.filter(repo =>
-      repo.name.toLowerCase().startsWith('report_') ||
-      repo.name.toLowerCase().startsWith('reports_')
-    );
+    // and keep only sítios Web (sem o topic "app"; os de apps têm o topic "app")
+    const reportRepos = repos.filter(repo => {
+      const nome = repo.name.toLowerCase();
+      const eReport = nome.startsWith('report_') || nome.startsWith('reports_');
+      const eApp = (repo.topics || []).some(t => t.toLowerCase() === 'app');
+      return eReport && !eApp;
+    });
 
     // Populate select with filtered repositories
     let options = '<option value="">Escolha o repositório para gerar o relatório</option>';
