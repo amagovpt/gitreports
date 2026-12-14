@@ -288,7 +288,7 @@ async function generateReport() {
     const html = generateReportHTML(groupedForDisplay, repoName, readmeInfo, groupedForCalculation);
 
     // Extract number from repo name (e.g., "Report_001" -> "001", "reports_123" -> "123")
-    const repoNumberMatch = repoName.match(/(?:reports?_)(\d+)/i);
+    const repoNumberMatch = repoName.match(/(?:reports?_?)(\d+)/i);
     const repoNumber = repoNumberMatch ? repoNumberMatch[1].padStart(3, '0') : '001';
     const filename = `relatorio_report_${repoNumber}.html`;
 
@@ -348,7 +348,7 @@ async function generateDeclarationReport() {
     const html = generateReportHTML(grouped, repoName, readmeInfo, groupedForCalculation);
 
     // Extract number from repo name (e.g., "Report_001" -> "001", "reports_123" -> "123")
-    const repoNumberMatch = repoName.match(/(?:reports?)_(\d+)/i);
+    const repoNumberMatch = repoName.match(/(?:reports?_?)(\d+)/i);
     const repoNumber = repoNumberMatch ? repoNumberMatch[1].padStart(3, '0') : '001';
     const filename = `declaracao_acessibilidade_${repoNumber}.html`;
 
@@ -383,7 +383,7 @@ function groupIssues(issues, filterOkIssues = true) {
   issues.forEach(issue => {
     // Skip issues with no labels or with "Ok" label (if filterOkIssues is true)
     // Não filtrar issues com label 'ok' para a declaração
-    if (issue.labels.length === 0 || (filterOkIssues && issue.labels.some(l => l.name.toLowerCase().trim() === 'ok') && !issue.labels.some(l => l.name === 'declaracao' || l.name === 'dec a11y'))) {
+    if (issue.labels.length === 0 || (filterOkIssues && issue.labels.some(l => l.name.toLowerCase().trim() === 'ok' || l.name.toLowerCase().trim() === 'corrigido') && !issue.labels.some(l => l.name === 'declaracao' || l.name === 'dec a11y'))) {
       return;
     }
 
@@ -397,28 +397,40 @@ function groupIssues(issues, filterOkIssues = true) {
     else if (issue.labels.some(l => l.name === 'testes usabilidade' || l.name === 'testes de usabilidade')) checklistType = 'testesUsabilidade';
     else if (issue.labels.some(l => l.name === 'outras violações' || l.name === 'outras violacoes')) checklistType = 'outras';
 
-    // Find requirement label (R X.X)
-    const requirementLabel = issue.labels.find(l => l.name.match(/R \d+\.\d+/));
-    const requirementName = requirementLabel ? requirementLabel.name : null;
+    // Find requirement label (R X.X) - Normalizado para evitar falhas por espaços
+    const requirementLabel = issue.labels.find(l => l.name && l.name.trim().match(/^R \d+\.\d+$/));
+    const requirementName = requirementLabel ? requirementLabel.name.trim() : null;
 
     // Determine status - verificar N/A primeiro para evitar classificação incorreta
     let status = 'NOK';
 
-    // Verificar várias variações do label N/A
-    const naLabels = issue.labels.filter(l =>
-      l.name.toLowerCase().match(/^n[\/\.]?a$/i) ||
-      l.name.toLowerCase() === 'na' ||
-      l.name.toLowerCase() === 'n/a' ||
-      l.name.toLowerCase() === 'n.a'
-    );
+    // Verificar várias variações do label N/A com normalização
+    const naLabels = issue.labels.filter(l => {
+      if (!l.name) return false;
+      const normalizedName = l.name.toLowerCase().trim();
+      return (
+        normalizedName.match(/^n[\/\.]?a$/i) ||
+        normalizedName === 'na' ||
+        normalizedName === 'n/a' ||
+        normalizedName === 'n.a'
+      );
+    });
 
-    if (naLabels.length > 0) status = 'NA';
-    else if (issue.labels.some(l => l.name === 'OK' || l.name.toLowerCase() === 'ok')) status = 'OK';
-    else if (issue.labels.some(l =>
-      l.name === 'melhoria' ||
-      l.name === 'Melhoria' ||
-      l.name.toLowerCase() === 'melhoria'
-    )) status = 'melhoria';
+    if (naLabels.length > 0) {
+      status = 'NA';
+    } else if (issue.labels.some(l => {
+      if (!l.name) return false;
+      const normalizedName = l.name.toLowerCase().trim();
+      return normalizedName === 'ok' || normalizedName === 'corrigido';
+    })) {
+      status = 'OK';
+    } else if (issue.labels.some(l => {
+      if (!l.name) return false;
+      const normalizedName = l.name.toLowerCase().trim();
+      return normalizedName === 'melhoria';
+    })) {
+      status = 'melhoria';
+    }
 
     // Para "outras violações", "testes usabilidade", permitir issues sem requirement labels
     // Para outros tipos, exigir requirement labels
@@ -636,18 +648,16 @@ function generateReportHTML(grouped, repoName, readmeInfo = null, groupedForCalc
     }
     .evidence-item { 
       margin: 0.5rem 0; 
-      padding: 0.5rem 0.5rem 0.5rem 1.5rem; 
+      padding: 1.5rem; 
       border-radius: 4px;
       background-color: #f6f6f6;
       color: #000;
       margin-left: -1.5rem;
       list-style-position: inside;
       list-style: none;
-    }
-    
-    
-    .evidence-item p {
-      margin: 1.5rem 0 1rem 0;
+      border-style: solid;
+      border-width: 0.1rem 0.1rem 0.2rem 0.1rem;
+      border-color: #949494;
     }
     
 
@@ -869,7 +879,7 @@ function generateReportHTML(grouped, repoName, readmeInfo = null, groupedForCalc
         labelClass += ' label-melhoria';
       } else if (labelName.toLowerCase().match(/^n[\/\.]?a$/i) || labelName.toLowerCase() === 'na') {
         labelClass += ' label-na';
-      } else if (labelName.toLowerCase() === 'ok') {
+      } else if (labelName.toLowerCase() === 'ok' || labelName.toLowerCase() === 'corrigido') {
         labelClass += ' label-ok';
       } else if (labelName.toLowerCase() === 'nok') {
         labelClass += ' label-nok';
@@ -912,7 +922,7 @@ function generateReportHTML(grouped, repoName, readmeInfo = null, groupedForCalc
         labelClass += ' label-melhoria';
       } else if (labelName.toLowerCase().match(/^n[\/\.]?a$/i) || labelName.toLowerCase() === 'na') {
         labelClass += ' label-na';
-      } else if (labelName.toLowerCase() === 'ok') {
+      } else if (labelName.toLowerCase() === 'ok' || labelName.toLowerCase() === 'corrigido') {
         labelClass += ' label-ok';
       } else if (labelName.toLowerCase() === 'nok') {
         labelClass += ' label-nok';
@@ -991,6 +1001,7 @@ function generateReportHTML(grouped, repoName, readmeInfo = null, groupedForCalc
        <h2 id="req-etiquetas">Significado das etiquetas utilizadas</h2>
       <ul>
                                    <li><span class="label-tag label-ok"><span class="sr-only">etiqueta: </span>OK</span> - status OK</li>
+                                   <li><span class="label-tag label-ok"><span class="sr-only">etiqueta: </span>corrigido</span> - status OK (corrigido)</li>
                                    <li><span class="label-tag label-melhoria"><span class="sr-only">etiqueta: </span>melhoria</span> - status OK, mas pode melhorar</li>
                                    <li><span class="label-tag label-nok"><span class="sr-only">etiqueta: </span>NOK</span> - status Not OK</li>
                                    <li><span class="label-tag label-na"><span class="sr-only">etiqueta: </span>N/A</span> - status Não Aplicável</li>
@@ -1117,7 +1128,7 @@ function generateRequirementsSection(requirements, checklistType = 'outras') {
               labelClass += ' label-melhoria';
             } else if (labelName.toLowerCase().match(/^n[\/\.]?a$/i) || labelName.toLowerCase() === 'na') {
               labelClass += ' label-na';
-            } else if (labelName.toLowerCase() === 'ok') {
+            } else if (labelName.toLowerCase() === 'ok' || labelName.toLowerCase() === 'corrigido') {
               labelClass += ' label-ok';
             } else if (labelName.toLowerCase() === 'nok') {
               labelClass += ' label-nok';
@@ -1409,6 +1420,8 @@ function getOverallProjectStatus(grouped) {
 }
 
 function getRequirementTitle(requirement, checklistType) {
+  if (!requirement) return '';
+  const normalizedReq = requirement.trim();
   // Map requirement codes to full titles for checklist 10 aspetos
   const chk10Requirements = {
     'R 1.1': 'Requisito 1.1 - O menu de navegação deve estar estruturado como uma lista de opções',
@@ -1486,20 +1499,20 @@ function getRequirementTitle(requirement, checklistType) {
   };
 
   // Return full title based on checklist type
-  if (checklistType === 'chk10' && chk10Requirements[requirement]) {
-    return chk10Requirements[requirement];
+  if (checklistType === 'chk10' && chk10Requirements[normalizedReq]) {
+    return chk10Requirements[normalizedReq];
   }
 
-  if (checklistType === 'conteudo' && conteudoRequirements[requirement]) {
-    return conteudoRequirements[requirement];
+  if (checklistType === 'conteudo' && conteudoRequirements[normalizedReq]) {
+    return conteudoRequirements[normalizedReq];
   }
 
-  if (checklistType === 'transacao' && transacaoRequirements[requirement]) {
-    return transacaoRequirements[requirement];
+  if (checklistType === 'transacao' && transacaoRequirements[normalizedReq]) {
+    return transacaoRequirements[normalizedReq];
   }
 
-  if (checklistType === 'automatic' && automaticRequirements[requirement]) {
-    return automaticRequirements[requirement];
+  if (checklistType === 'automatic' && automaticRequirements[normalizedReq]) {
+    return automaticRequirements[normalizedReq];
   }
 
   // Special cases to avoid duplication

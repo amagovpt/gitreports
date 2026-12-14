@@ -297,7 +297,7 @@ async function generateReport() {
     const html = generateReportHTML(groupedForDisplay, repoName, readmeInfo, groupedForCalculation);
 
     // Extract number from repo name (e.g., "Report_001" -> "001", "reports_123" -> "123")
-    const repoNumberMatch = repoName.match(/(?:reports?_)(\d+)/i);
+    const repoNumberMatch = repoName.match(/(?:reports?_?)(\d+)/i);
     const repoNumber = repoNumberMatch ? repoNumberMatch[1].padStart(3, '0') : '001';
     const filename = `relatorio_report_${repoNumber}.html`;
 
@@ -357,7 +357,7 @@ async function generateDeclarationReport() {
     const html = generateReportHTML(grouped, repoName, readmeInfo, groupedForCalculation);
 
     // Extract number from repo name (e.g., "Report_001" -> "001", "reports_123" -> "123")
-    const repoNumberMatch = repoName.match(/(?:reports?)_(\d+)/i);
+    const repoNumberMatch = repoName.match(/(?:reports?_?)(\d+)/i);
     const repoNumber = repoNumberMatch ? repoNumberMatch[1].padStart(3, '0') : '001';
     const filename = `declaracao_acessibilidade_${repoNumber}.html`;
 
@@ -399,7 +399,7 @@ function groupIssues(issues, filterOkIssues = true) {
     // Skip issues with no labels or with "Ok" label (if filterOkIssues is true)
     // Não filtrar issues com label 'ok' para a declaração
     const labels = issue.labels;
-    const hasOkLabel = labels.some(l => l.name && l.name.toLowerCase().trim() === 'ok');
+    const hasOkLabel = labels.some(l => l.name && (l.name.toLowerCase().trim() === 'ok' || l.name.toLowerCase().trim() === 'corrigido'));
     const isDeclaration = labels.some(l => l.name === 'declaracao' || l.name === 'dec a11y');
 
     if (labels.length === 0 || (filterOkIssues && hasOkLabel && !isDeclaration)) {
@@ -416,30 +416,40 @@ function groupIssues(issues, filterOkIssues = true) {
     else if (labels.some(l => l.name === 'testes usabilidade' || l.name === 'testes de usabilidade')) checklistType = 'testesUsabilidade';
     else if (labels.some(l => l.name === 'outras violações' || l.name === 'outras violacoes')) checklistType = 'outras';
 
-    // Find requirement label (R X.X)
-    const requirementLabel = labels.find(l => l.name && l.name.match(/R \d+\.\d+/));
-    const requirementName = requirementLabel ? requirementLabel.name : null;
+    // Find requirement label (R X.X) - Normalizado para evitar falhas por espaços
+    const requirementLabel = labels.find(l => l.name && l.name.trim().match(/^R \d+\.\d+$/));
+    const requirementName = requirementLabel ? requirementLabel.name.trim() : null;
 
     // Determine status - verificar N/A primeiro para evitar classificação incorreta
     let status = 'NOK';
 
-    // Verificar várias variações do label N/A
-    const naLabels = labels.filter(l =>
-      l.name && (
-        l.name.toLowerCase().match(/^n[\/\.]?a$/i) ||
-        l.name.toLowerCase() === 'na' ||
-        l.name.toLowerCase() === 'n/a' ||
-        l.name.toLowerCase() === 'n.a'
-      )
-    );
+    // Verificar várias variações do label N/A com normalização
+    const naLabels = labels.filter(l => {
+      if (!l.name) return false;
+      const normalizedName = l.name.toLowerCase().trim();
+      return (
+        normalizedName.match(/^n[\/\.]?a$/i) ||
+        normalizedName === 'na' ||
+        normalizedName === 'n/a' ||
+        normalizedName === 'n.a'
+      );
+    });
 
-    if (naLabels.length > 0) status = 'NA';
-    else if (labels.some(l => l.name === 'OK' || (l.name && l.name.toLowerCase() === 'ok'))) status = 'OK';
-    else if (labels.some(l =>
-      l.name === 'melhoria' ||
-      l.name === 'Melhoria' ||
-      (l.name && l.name.toLowerCase() === 'melhoria')
-    )) status = 'melhoria';
+    if (naLabels.length > 0) {
+      status = 'NA';
+    } else if (labels.some(l => {
+      if (!l.name) return false;
+      const normalizedName = l.name.toLowerCase().trim();
+      return normalizedName === 'ok' || normalizedName === 'corrigido';
+    })) {
+      status = 'OK';
+    } else if (labels.some(l => {
+      if (!l.name) return false;
+      const normalizedName = l.name.toLowerCase().trim();
+      return normalizedName === 'melhoria';
+    })) {
+      status = 'melhoria';
+    }
 
     // Determine group key
     let groupKey;
@@ -547,6 +557,7 @@ function generateReportHTML(grouped, repoName, readmeInfo = null, groupedForCalc
     }
     .report-footer p { margin: 0.2rem 0; }
     h1 { font-size: 1.8rem; margin-bottom: 1.5rem; }
+    em {font-size: 1.3rem;}
     .status-ok { color: #ffffff; background-color: #0E8A16; padding: 0.25rem 0.5rem; border-radius: 50px; font-weight: 500; display: inline-block; }
     .status-nok { color: #ffffff; background-color: #B60205; padding: 0.25rem 0.5rem; border-radius: 50px; font-weight: 500; display: inline-block; }
     .status-melhoria { color: #856404; background-color: #fff3cd; padding: 0.25rem 0.5rem; border-radius: 50px; font-weight: 500; display: inline-block; }
@@ -558,8 +569,7 @@ function generateReportHTML(grouped, repoName, readmeInfo = null, groupedForCalc
     summary.index-summary { display: list-item; font-weight: 700; font-size: 1.25rem !important; color: #000; cursor: pointer; }
     summary.index-summary:focus { outline: 3px solid #333399; outline-offset: 2px; }
     .evidence-list { list-style-type: disc; padding-left: 1.5rem; margin: 1rem 0; }
-    .evidence-item { margin: 0.5rem 0; padding: 0.5rem 0.5rem 0.5rem 1.5rem; border-radius: 4px; background-color: #f6f6f6; color: #000; list-style: none; margin-left: -1.5rem; }
-    .evidence-item p { margin: 1.5rem 0 1rem 0; }
+    .evidence-item { margin: 0.5rem 0; padding: 1.5rem; border-radius: 4px; background-color: #f6f6f6; color: #000; list-style: none; margin-left: -1.5rem; border-style: solid; border-width: 0.1rem 0.1rem 0.2rem 0.1rem; border-color: #949494; }
     .evidence-labels { font-size: 0.85em; display: inline-flex; flex-wrap: wrap; gap: 0.25rem; }
     .label-tag { padding: 0.125rem 0.375rem; border-radius: 1rem; font-size: 0.75rem; font-weight: 500; color: white; display: inline-block; margin-right: 0.25rem; }
     .label-checklist { background-color: #5319E7; }
@@ -586,7 +596,7 @@ function generateReportHTML(grouped, repoName, readmeInfo = null, groupedForCalc
   <a href="#conteudo-principal" class="skip-link visually-hidden-focusable">Saltar para o conteúdo principal</a>
   <div class="container mt-4" id="conteudo-principal">
     <header class="mb-4">
-        <h1>Relatório Avaliação de Candidatura<br><em style="font-size:70%">${organization}</em></h1>
+        <h1>Relatório Avaliação de Candidatura<br><em>${organization}</em></h1>
     </header>
 
     <section class="mb-4">
@@ -713,7 +723,7 @@ function generateReportHTML(grouped, repoName, readmeInfo = null, groupedForCalc
             if (labelName.includes('dec') || labelName.includes('a11y')) labelClass += ' label-declaracao';
             else if (labelName.toLowerCase().includes('melhoria')) labelClass += ' label-melhoria';
             else if (labelName.toLowerCase().match(/^n[\/\.]?a$/i) || labelName.toLowerCase() === 'na') labelClass += ' label-na';
-            else if (labelName.toLowerCase() === 'ok') labelClass += ' label-ok';
+            else if (labelName.toLowerCase() === 'ok' || labelName.toLowerCase() === 'corrigido') labelClass += ' label-ok';
             else if (labelName.toLowerCase() === 'nok') labelClass += ' label-nok';
             else labelClass += ' label-checklist';
             return `<span class="${labelClass}"><span class="sr-only">etiqueta: </span>${labelName}</span>`;
@@ -756,7 +766,7 @@ function generateReportHTML(grouped, repoName, readmeInfo = null, groupedForCalc
             if (labelName.includes('auto')) labelClass += ' label-auto';
             else if (labelName.toLowerCase().includes('melhoria')) labelClass += ' label-melhoria';
             else if (labelName.toLowerCase().match(/^n[\/\.]?a$/i) || labelName.toLowerCase() === 'na') labelClass += ' label-na';
-            else if (labelName.toLowerCase() === 'ok') labelClass += ' label-ok';
+            else if (labelName.toLowerCase() === 'ok' || labelName.toLowerCase() === 'corrigido') labelClass += ' label-ok';
             else if (labelName.toLowerCase() === 'nok') labelClass += ' label-nok';
             else if (labelName.match(/R \d+\.\d+/)) labelClass += ' label-requisito';
             else labelClass += ' label-checklist';
@@ -867,6 +877,7 @@ function generateReportHTML(grouped, repoName, readmeInfo = null, groupedForCalc
       <h2>Significado das etiquetas utilizadas</h2>
       <ul>
         <li><span class="label-tag label-ok"><span class="sr-only">etiqueta: </span>OK</span> - status OK</li>
+        <li><span class="label-tag label-ok"><span class="sr-only">etiqueta: </span>corrigido</span> - status OK (corrigido)</li>
         <li><span class="label-tag label-melhoria"><span class="sr-only">etiqueta: </span>melhoria</span> - status OK, mas pode melhorar</li>
         <li><span class="label-tag label-nok"><span class="sr-only">etiqueta: </span>NOK</span> - status Not OK</li>
         <li><span class="label-tag label-na"><span class="sr-only">etiqueta: </span>N/A</span> - status Não Aplicável</li>
@@ -977,7 +988,7 @@ function generateRequirementsSection(requirements, checklistType = 'outras') {
                 labelClass += ' label-melhoria';
               } else if (labelName.toLowerCase().match(/^n[\/\.]?a$/i) || labelName.toLowerCase() === 'na') {
                 labelClass += ' label-na';
-              } else if (labelName.toLowerCase() === 'ok') {
+              } else if (labelName.toLowerCase() === 'ok' || labelName.toLowerCase() === 'corrigido') {
                 labelClass += ' label-ok';
               } else if (labelName.toLowerCase() === 'nok') {
                 labelClass += ' label-nok';
@@ -1270,6 +1281,8 @@ function getOverallProjectStatus(grouped) {
 }
 
 function getRequirementTitle(requirement, checklistType) {
+  if (!requirement) return '';
+  const normalizedReq = requirement.trim();
   // Map requirement codes to full titles for checklist 10 aspetos
   const chk10Requirements = {
     'R 1.1': 'Requisito 1.1 - O menu de navegação deve estar estruturado como uma lista de opções',
@@ -1347,20 +1360,20 @@ function getRequirementTitle(requirement, checklistType) {
   };
 
   // Return full title based on checklist type
-  if (checklistType === 'chk10' && chk10Requirements[requirement]) {
-    return chk10Requirements[requirement];
+  if (checklistType === 'chk10' && chk10Requirements[normalizedReq]) {
+    return chk10Requirements[normalizedReq];
   }
 
-  if (checklistType === 'conteudo' && conteudoRequirements[requirement]) {
-    return conteudoRequirements[requirement];
+  if (checklistType === 'conteudo' && conteudoRequirements[normalizedReq]) {
+    return conteudoRequirements[normalizedReq];
   }
 
-  if (checklistType === 'transacao' && transacaoRequirements[requirement]) {
-    return transacaoRequirements[requirement];
+  if (checklistType === 'transacao' && transacaoRequirements[normalizedReq]) {
+    return transacaoRequirements[normalizedReq];
   }
 
-  if (checklistType === 'automatic' && automaticRequirements[requirement]) {
-    return automaticRequirements[requirement];
+  if (checklistType === 'automatic' && automaticRequirements[normalizedReq]) {
+    return automaticRequirements[normalizedReq];
   }
 
   // Special cases to avoid duplication

@@ -81,7 +81,7 @@ Tem os mesmos capítulos do relatório de sítios Web (v2), com estas diferença
 | `dec a11y` / `declaracao` | capítulo "Declaração de Acessibilidade" |
 | `testes usabilidade` / `testes de usabilidade` / `testes com utilizadores` | capítulo "Testes com utilizadores" |
 | `outras violações` | subcapítulo "Outras violações" |
-| `OK`, `NOK`, `N/A`, `melhoria` | estado (como nos sítios Web) |
+| `OK`, `corrigido`, `NOK`, `N/A`, `melhoria` | estado (como nos sítios Web) |
 
 ### Metadados opcionais do README do repositório da aplicação
 
@@ -96,6 +96,12 @@ Além dos campos já usados nos sítios Web (`URL`, `Propriedade`, `Candidatura`
 (ou, no formato YAML, `ios:`, `android:` e `platforms:`).
 
 Os ficheiros gerados chamam-se `relatorio_app_report_XXX.html` e `declaracao_acessibilidade_app_XXX.html`.
+
+## Contabilização das etiquetas (v1, v2 e apps)
+
+- `OK` e `corrigido` contam como **OK** (requisito satisfeito); ambas aparecem a verde e são excluídas do Relatório de Auditoria.
+- `melhoria` conta como OK, mas pode melhorar; `N/A` é excluído do cálculo da conformidade; sem estas etiquetas, a issue conta como `NOK`.
+- As etiquetas são lidas sem distinguir maiúsculas e ignorando espaços a mais (ex.: ` R 1.3 `, `Corrigido `).
 
 ## Processamento de Conteúdo
 
