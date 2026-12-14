@@ -45,15 +45,8 @@ async function fetchRepositories() {
     generateDeclarationBtn.classList.add('disabled');
 
     const url = `https://api.github.com/users/${GITHUB_OWNER}/repos?per_page=100&sort=name`;
-    const response = await fetch(url, {
-      headers: { 'Authorization': `token ${GITHUB_TOKEN}` }
-    });
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-
-    const repos = await response.json();
+    // A API devolve no máximo 100 repositórios por página: ler todas as páginas
+    const repos = await fetchAll(url);
 
     // Filter repositories that start with "Report_" or "reports_" (case insensitive)
     // and keep only sítios Web (sem o topic "app"; os de apps têm o topic "app")
